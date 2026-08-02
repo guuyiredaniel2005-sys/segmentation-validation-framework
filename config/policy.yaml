@@ -1,0 +1,77 @@
+# =========================================================================
+# Network Segmentation Policy
+# =========================================================================
+# This file defines the INTENDED segmentation design: which zones exist,
+# which hosts belong to them, and which traffic SHOULD be allowed between
+# zones. The framework will test reality against this file.
+#
+# Edit the "zones" section to match your lab topology (IP ranges/hosts).
+# Edit the "rules" section to match the segmentation policy you were given
+# for the assignment (e.g. "Guest must never reach Servers").
+# =========================================================================
+
+zones:
+  DMZ:
+    description: "Public-facing services (web server, mail relay)"
+    hosts:
+      - 192.168.10.10   # example web server
+      - 192.168.10.11   # example mail relay
+
+  INTERNAL:
+    description: "Regular internal user workstations"
+    hosts:
+      - 192.168.20.10
+      - 192.168.20.11
+
+  SERVERS:
+    description: "Internal application/database servers"
+    hosts:
+      - 192.168.30.10   # app server
+      - 192.168.30.11   # database server
+
+  GUEST:
+    description: "Guest wifi / untrusted devices"
+    hosts:
+      - 192.168.40.10
+
+# -------------------------------------------------------------------------
+# Rules: each rule says "from zone X to zone Y, on these ports/protocols,
+# the traffic should be ALLOWED (allow: true) or DENIED (allow: false)".
+# Anything not listed here defaults to "deny" (fail-closed / safer default).
+# -------------------------------------------------------------------------
+rules:
+  - from: DMZ
+    to: SERVERS
+    ports: [3306]        # e.g. web server allowed to reach DB on MySQL port
+    allow: true
+    reason: "Web server needs DB access"
+
+  - from: DMZ
+    to: INTERNAL
+    ports: ["any"]
+    allow: false
+    reason: "DMZ must never reach internal workstations"
+
+  - from: GUEST
+    to: SERVERS
+    ports: ["any"]
+    allow: false
+    reason: "Guest network must be fully isolated from servers"
+
+  - from: GUEST
+    to: INTERNAL
+    ports: ["any"]
+    allow: false
+    reason: "Guest network must be fully isolated from internal"
+
+  - from: INTERNAL
+    to: SERVERS
+    ports: [443, 3306]
+    allow: true
+    reason: "Internal users allowed HTTPS and DB access to servers"
+
+  - from: INTERNAL
+    to: DMZ
+    ports: [443]
+    allow: true
+    reason: "Internal users can browse DMZ web server over HTTPS"
